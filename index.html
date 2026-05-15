@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Mock Interview IA — Vocal</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Syne:wght@400;500;700&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #12121a;
+  --surface2: #1a1a26;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.14);
+  --accent: #7b6cff;
+  --accent2: #a594ff;
+  --accent-dim: rgba(123,108,255,0.15);
+  --text: #f0eff8;
+  --text2: #9b99b8;
+  --text3: #5a5878;
+  --green: #4ade80;
+  --green-dim: rgba(74,222,128,0.12);
+  --red: #f87171;
+  --red-dim: rgba(248,113,113,0.12);
+  --amber: #fbbf24;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;overflow-x:hidden}
+
+/* noise texture */
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");opacity:0.4;pointer-events:none;z-index:0}
+
+.app{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:2rem 1rem}
+
+/* screens */
+.screen{display:none;width:100%;max-width:640px;animation:fadeUp 0.4s ease}
+.screen.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+
+/* setup */
+.logo{font-family:'DM Serif Display',serif;font-size:2.4rem;color:var(--text);margin-bottom:4px;letter-spacing:-0.02em}
+.logo span{color:var(--accent2);font-style:italic}
+.tagline{font-size:13px;color:var(--text3);margin-bottom:2.5rem;font-family:'DM Mono',monospace}
+
+.field-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px;font-family:'DM Mono',monospace}
+select,input[type=text]{
+  width:100%;background:var(--surface);border:1px solid var(--border2);
+  border-radius:10px;color:var(--text);font-family:'Syne',sans-serif;
+  font-size:14px;padding:11px 14px;margin-bottom:16px;outline:none;
+  transition:border-color 0.2s;appearance:none;-webkit-appearance:none
+}
+select:focus,input:focus{border-color:var(--accent)}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235a5878' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px}
+
+.mode-toggle{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.mode-btn{background:var(--surface);border:1px solid var(--border2);border-radius:10px;color:var(--text2);font-family:'Syne',sans-serif;font-size:13px;padding:10px;cursor:pointer;text-align:center;transition:all 0.2s}
+.mode-btn.active{background:var(--accent-dim);border-color:var(--accent);color:var(--accent2)}
+.mode-btn svg{display:block;margin:0 auto 4px;opacity:0.7}
+
+.key-note{font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;margin-bottom:20px;line-height:1.6}
+.key-note a{color:var(--accent2)}
+
+.start-btn{width:100%;background:var(--accent);color:#fff;border:none;border-radius:10px;padding:14px;font-family:'Syne',sans-serif;font-size:15px;font-weight:700;cursor:pointer;letter-spacing:0.02em;transition:all 0.2s}
+.start-btn:hover{background:var(--accent2);transform:translateY(-1px)}
+.start-btn:active{transform:translateY(0)}
+
+/* interview */
+.interview-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem}
+.interview-title{font-family:'DM Serif Display',serif;font-size:1.5rem;color:var(--text)}
+.interview-meta{font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;margin-top:2px}
+.end-btn{background:transparent;border:1px solid var(--border2);color:var(--text2);font-family:'Syne',sans-serif;font-size:12px;padding:7px 14px;border-radius:8px;cursor:pointer;transition:all 0.2s}
+.end-btn:hover{border-color:var(--red);color:var(--red)}
+
+.progress-bar{height:2px;background:var(--border);border-radius:2px;margin-bottom:1.5rem;overflow:hidden}
+.progress-fill{height:100%;background:var(--accent);border-radius:2px;transition:width 0.5s ease}
+
+.chat-container{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:1.25rem;margin-bottom:1rem;min-height:300px;max-height:420px;overflow-y:auto}
+.chat-container::-webkit-scrollbar{width:4px}
+.chat-container::-webkit-scrollbar-track{background:transparent}
+.chat-container::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+.msg{display:flex;gap:10px;margin-bottom:16px;align-items:flex-start}
+.msg.user{flex-direction:row-reverse}
+.av{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;font-family:'DM Mono',monospace;letter-spacing:0}
+.av.ai{background:var(--accent-dim);color:var(--accent2);border:1px solid rgba(123,108,255,0.3)}
+.av.usr{background:var(--surface2);color:var(--text2);border:1px solid var(--border2)}
+.bub{max-width:82%;font-size:14px;line-height:1.65;padding:10px 14px;border-radius:12px}
+.bub.ai{background:var(--surface2);color:var(--text);border-top-left-radius:3px}
+.bub.usr{background:var(--accent-dim);color:var(--accent2);border:1px solid rgba(123,108,255,0.2);border-top-right-radius:3px}
+
+.typing-bub{display:flex;gap:5px;align-items:center;padding:12px 16px;background:var(--surface2);border-radius:12px;border-top-left-radius:3px;width:fit-content}
+.dot{width:5px;height:5px;border-radius:50%;background:var(--text3);animation:pulse 1.3s infinite}
+.dot:nth-child(2){animation-delay:0.2s}
+.dot:nth-child(3){animation-delay:0.4s}
+@keyframes pulse{0%,80%,100%{opacity:0.2;transform:scale(0.8)}40%{opacity:1;transform:scale(1)}}
+
+/* voice controls */
+.voice-panel{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:1.25rem;margin-bottom:1rem}
+.voice-status{font-size:12px;color:var(--text3);font-family:'DM Mono',monospace;margin-bottom:12px;text-align:center}
+.voice-controls{display:flex;gap:10px;align-items:center}
+.mic-btn{width:52px;height:52px;border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.2s;flex-shrink:0}
+.mic-btn.idle{background:var(--surface2);border:1px solid var(--border2)}
+.mic-btn.recording{background:var(--red-dim);border:2px solid var(--red);animation:recordPulse 1s infinite}
+@keyframes recordPulse{0%,100%{box-shadow:0 0 0 0 rgba(248,113,113,0.3)}50%{box-shadow:0 0 0 8px rgba(248,113,113,0)}}
+.mic-btn svg{width:22px;height:22px}
+.mic-btn.idle svg{stroke:var(--text2)}
+.mic-btn.recording svg{stroke:var(--red)}
+.text-input-wrap{flex:1;display:flex;gap:8px}
+.text-input-wrap input{flex:1;margin:0;padding:10px 14px}
+.send-btn{background:var(--accent);border:none;color:#fff;border-radius:10px;padding:10px 16px;font-family:'Syne',sans-serif;font-size:13px;cursor:pointer;transition:all 0.2s;white-space:nowrap}
+.send-btn:hover{background:var(--accent2)}
+.send-btn:disabled{background:var(--surface2);color:var(--text3);cursor:not-allowed;border:1px solid var(--border)}
+
+.speak-btn{background:var(--green-dim);border:1px solid rgba(74,222,128,0.25);color:var(--green);border-radius:8px;padding:5px 10px;font-size:11px;font-family:'DM Mono',monospace;cursor:pointer;margin-top:6px;display:inline-flex;align-items:center;gap:5px;transition:all 0.2s}
+.speak-btn:hover{background:rgba(74,222,128,0.2)}
+.speak-btn.speaking{animation:speakPulse 1s infinite}
+@keyframes speakPulse{0%,100%{opacity:1}50%{opacity:0.6}}
+
+/* result */
+.result-header{font-family:'DM Serif Display',serif;font-size:2rem;margin-bottom:4px}
+.result-sub{font-size:12px;color:var(--text3);font-family:'DM Mono',monospace;margin-bottom:1.5rem}
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:1.5rem}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;text-align:center}
+.stat .val{font-family:'DM Serif Display',serif;font-size:1.8rem;color:var(--accent2)}
+.stat .lbl{font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;margin-top:2px;text-transform:uppercase;letter-spacing:0.06em}
+.verdict-badge{display:inline-block;font-size:12px;padding:4px 14px;border-radius:20px;font-family:'DM Mono',monospace;margin-bottom:1rem}
+.verdict-badge.good{background:var(--green-dim);color:var(--green);border:1px solid rgba(74,222,128,0.25)}
+.verdict-badge.warn{background:rgba(251,191,36,0.1);color:var(--amber);border:1px solid rgba(251,191,36,0.25)}
+.verdict-badge.bad{background:var(--red-dim);color:var(--red);border:1px solid rgba(248,113,113,0.2)}
+.fb-section{margin-bottom:1rem}
+.fb-section-title{font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px}
+.fb-item{background:var(--surface);border-radius:10px;padding:10px 14px;font-size:13px;color:var(--text);line-height:1.6;margin-bottom:6px;border-left:2px solid}
+.fb-item.pos{border-color:var(--green)}
+.fb-item.neg{border-color:var(--amber)}
+.fb-item.tip{border-color:var(--accent)}
+.restart-btn{width:100%;background:transparent;border:1px solid var(--border2);color:var(--text2);font-family:'Syne',sans-serif;font-size:14px;font-weight:500;padding:12px;border-radius:10px;cursor:pointer;margin-top:0.5rem;transition:all 0.2s}
+.restart-btn:hover{border-color:var(--accent);color:var(--accent2)}
+
+/* waveform viz */
+.wave-viz{display:flex;align-items:center;justify-content:center;gap:3px;height:32px;flex:1}
+.wave-bar{width:3px;background:var(--accent);border-radius:2px;height:4px;transition:height 0.1s}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- SETUP -->
+<div id="setup" class="screen active">
+  <p class="logo">Mock<span>Interview</span></p>
+  <p class="tagline">// powered by groq · llama-3.3-70b · whisper</p>
+
+  <div class="field-label">Poste visé</div>
+  <select id="poste">
+    <option>Développeur Frontend</option>
+    <option>Développeur Backend</option>
+    <option>Full Stack Developer</option>
+    <option>Data Scientist</option>
+    <option>Product Manager</option>
+    <option>UX Designer</option>
+    <option>DevOps Engineer</option>
+    <option>Chef de projet</option>
+    <option>Commercial / Sales</option>
+    <option>Comptable</option>
+  </select>
+
+  <div class="field-label">Niveau</div>
+  <select id="niveau">
+    <option value="junior (0-2 ans)">Junior (0-2 ans)</option>
+    <option value="intermédiaire (3-5 ans)">Intermédiaire (3-5 ans)</option>
+    <option value="senior (5+ ans)">Senior (5+ ans)</option>
+  </select>
+
+  <div class="field-label">Langue</div>
+  <select id="langue">
+    <option value="français">Français</option>
+    <option value="anglais">Anglais</option>
+    <option value="arabe">Arabe</option>
+  </select>
+
+  <div class="field-label">Mode</div>
+  <div class="mode-toggle">
+    <button class="mode-btn active" id="mode-voice" onclick="setMode('voice')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/></svg>
+      Vocal (micro + voix)
+    </button>
+    <button class="mode-btn" id="mode-text" onclick="setMode('text')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      Texte uniquement
+    </button>
+  </div>
+
+  <div class="field-label">Clé API Groq</div>
+  <input type="text" id="apikey" placeholder="gsk_..."/>
+  <p class="key-note">Clé gratuite → <a href="https://console.groq.com" target="_blank">console.groq.com</a><br>Jamais stockée, utilisée uniquement dans ton navigateur.</p>
+
+  <button class="start-btn" onclick="startInterview()">Commencer l'entretien →</button>
+</div>
+
+<!-- INTERVIEW -->
+<div id="interview" class="screen">
+  <div class="interview-header">
+    <div>
+      <div class="interview-title" id="ititle"></div>
+      <div class="interview-meta" id="imeta"></div>
+    </div>
+    <button class="end-btn" onclick="endInterview()">Terminer</button>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="progress" style="width:0%"></div></div>
+
+  <div class="chat-container" id="chat"></div>
+
+  <div class="voice-panel">
+    <div class="voice-status" id="vstatus">Prêt</div>
+    <div class="voice-controls" id="vcontrols">
+      <!-- voice mode -->
+      <div id="voice-ui" style="display:flex;align-items:center;gap:10px;width:100%">
+        <button class="mic-btn idle" id="mic-btn" onclick="toggleMic()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>
+          </svg>
+        </button>
+        <div class="wave-viz" id="wave-viz">
+          <div class="wave-bar" id="wb1"></div>
+          <div class="wave-bar" id="wb2"></div>
+          <div class="wave-bar" id="wb3"></div>
+          <div class="wave-bar" id="wb4"></div>
+          <div class="wave-bar" id="wb5"></div>
+          <div class="wave-bar" id="wb6"></div>
+          <div class="wave-bar" id="wb7"></div>
+        </div>
+        <button class="send-btn" id="send-audio-btn" onclick="sendAudio()" disabled>Envoyer</button>
+      </div>
+      <!-- text mode -->
+      <div id="text-ui" style="display:none;width:100%">
+        <div class="text-input-wrap">
+          <input type="text" id="text-input" placeholder="Ta réponse..." onkeydown="if(event.key==='Enter')sendText()"/>
+          <button class="send-btn" id="send-text-btn" onclick="sendText()">→</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div id="result" class="screen">
+  <div class="result-header">Rapport</div>
+  <div class="result-sub" id="rsub"></div>
+  <div class="stat-grid">
+    <div class="stat"><div class="val" id="r-score">—</div><div class="lbl">Score global</div></div>
+    <div class="stat"><div class="val" id="r-q">—</div><div class="lbl">Questions</div></div>
+    <div class="stat"><div class="val" id="r-comm">—</div><div class="lbl">Communication</div></div>
+  </div>
+  <div id="r-verdict"></div>
+  <div id="r-feedback"></div>
+  <button class="restart-btn" onclick="restart()">← Nouvel entretien</button>
+</div>
+
+</div>
+
+<script>
+let mode = 'voice';
+let apiKey = '', poste = '', niveau = '', langue = '';
+let history = [], qCount = 0;
+const MAX_Q = 7;
+let mediaRecorder = null, audioChunks = [], isRecording = false;
+let waveInterval = null;
+let currentAudio = null;
+let aiLocked = false;
+
+function setMode(m){
+  mode = m;
+  document.getElementById('mode-voice').classList.toggle('active', m==='voice');
+  document.getElementById('mode-text').classList.toggle('active', m==='text');
+}
+
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function startInterview(){
+  apiKey = document.getElementById('apikey').value.trim();
+  if(!apiKey){ alert('Entre ta clé Groq'); return; }
+  poste = document.getElementById('poste').value;
+  niveau = document.getElementById('niveau').value;
+  langue = document.getElementById('langue').value;
+  history = []; qCount = 0;
+  document.getElementById('chat').innerHTML = '';
+  document.getElementById('ititle').textContent = poste;
+  document.getElementById('imeta').textContent = niveau + ' · ' + langue + ' · ' + (mode==='voice'?'vocal':'texte');
+  document.getElementById('progress').style.width = '0%';
+  document.getElementById('voice-ui').style.display = mode==='voice'?'flex':'none';
+  document.getElementById('text-ui').style.display = mode==='text'?'block':'none';
+  show('interview');
+  askAI(true);
+}
+
+function setStatus(txt){ document.getElementById('vstatus').textContent = txt; }
+function setLocked(v){
+  aiLocked = v;
+  if(mode==='voice'){
+    document.getElementById('mic-btn').style.pointerEvents = v?'none':'auto';
+    document.getElementById('mic-btn').style.opacity = v?'0.4':'1';
+    document.getElementById('send-audio-btn').disabled = v || audioChunks.length===0;
+  } else {
+    document.getElementById('send-text-btn').disabled = v;
+    document.getElementById('text-input').disabled = v;
+  }
+}
+
+function addMsg(role, text){
+  const chat = document.getElementById('chat');
+  const wrap = document.createElement('div');
+  wrap.className = 'msg ' + (role==='user'?'user':'');
+  const av = document.createElement('div');
+  av.className = 'av ' + (role==='user'?'usr':'ai');
+  av.textContent = role==='user'?'MOI':'IA';
+  const bub = document.createElement('div');
+  bub.className = 'bub ' + (role==='user'?'usr':'ai');
+  bub.textContent = text;
+
+  if(role==='assistant' && mode==='voice'){
+    const spkBtn = document.createElement('button');
+    spkBtn.className = 'speak-btn';
+    spkBtn.innerHTML = '▶ Réécouter';
+    spkBtn.onclick = () => speakText(text, spkBtn);
+    const inner = document.createElement('div');
+    inner.appendChild(bub);
+    inner.appendChild(spkBtn);
+    wrap.appendChild(av);
+    wrap.appendChild(inner);
+  } else {
+    wrap.appendChild(av);
+    wrap.appendChild(bub);
+  }
+  chat.appendChild(wrap);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function showTyping(){
+  const chat = document.getElementById('chat');
+  const wrap = document.createElement('div');
+  wrap.className = 'msg'; wrap.id = 'typing-msg';
+  const av = document.createElement('div');
+  av.className = 'av ai'; av.textContent = 'IA';
+  const bub = document.createElement('div');
+  bub.className = 'typing-bub';
+  bub.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div>';
+  wrap.appendChild(av); wrap.appendChild(bub);
+  chat.appendChild(wrap);
+  chat.scrollTop = chat.scrollHeight;
+}
+function hideTyping(){ const t=document.getElementById('typing-msg'); if(t)t.remove(); }
+
+async function askAI(first=false){
+  setLocked(true);
+  setStatus(first ? 'Préparation de l\'entretien...' : 'Traitement de ta réponse...');
+  showTyping();
+  const sys = `Tu es un recruteur professionnel menant un entretien pour un poste de ${poste} niveau ${niveau}. L'entretien se déroule en ${langue}.
+Pose UNE seule question à la fois, naturelle et professionnelle. Garde un ton humain et bienveillant.
+${first ? 'Commence par te présenter brièvement (2 phrases max) puis pose une première question d\'introduction.' : 'Pose une nouvelle question pertinente basée sur les échanges précédents. Varie les types: compétences techniques, comportementales, situationnelles.'}
+Tu as posé ${qCount} question(s). Maximum ${MAX_Q} questions au total. Si tu atteins ${MAX_Q}, conclus l'entretien chaleureusement et dis que le feedback arrive. Ne fais PAS le feedback ici.
+Réponds uniquement avec le message du recruteur, rien d'autre.`;
+
+  try {
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+apiKey},
+      body:JSON.stringify({model:'llama-3.3-70b-versatile',messages:[{role:'system',content:sys},...history],max_tokens:280,temperature:0.75})
+    });
+    const data = await res.json();
+    if(data.error){ alert('Erreur Groq: '+data.error.message); hideTyping(); setLocked(false); return; }
+    const reply = data.choices[0].message.content.trim();
+    history.push({role:'assistant',content:reply});
+    hideTyping();
+    addMsg('assistant', reply);
+    qCount++;
+    document.getElementById('progress').style.width = Math.min(qCount/MAX_Q*100,100)+'%';
+    setStatus(mode==='voice' ? 'Clique sur le micro pour répondre' : 'À toi de répondre');
+
+    if(mode==='voice') await speakText(reply);
+    
+    if(qCount >= MAX_Q) { setTimeout(()=>endInterview(), mode==='voice'?5000:2000); return; }
+    setLocked(false);
+  } catch(e){
+    hideTyping(); setLocked(false);
+    alert('Erreur réseau. Vérifie ta connexion et ta clé API.');
+  }
+}
+
+async function speakText(text, btn=null){
+  try {
+    if(currentAudio){ currentAudio.pause(); currentAudio=null; }
+    if(btn){ btn.textContent='▶ Lecture...'; btn.classList.add('speaking'); }
+    setStatus('IA parle...');
+    const res = await fetch('https://api.groq.com/openai/v1/audio/speech',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+apiKey},
+      body:JSON.stringify({model:'playai-tts',voice:'Celeste-PlayAI',input:text,response_format:'mp3'})
+    });
+    if(!res.ok){ throw new Error('TTS failed'); }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    currentAudio = new Audio(url);
+    currentAudio.onended = ()=>{
+      if(btn){ btn.textContent='▶ Réécouter'; btn.classList.remove('speaking'); }
+      setStatus('Clique sur le micro pour répondre');
+    };
+    await currentAudio.play();
+  } catch(e){
+    if(btn){ btn.textContent='▶ Réécouter'; btn.classList.remove('speaking'); }
+    setStatus('Clique sur le micro pour répondre');
+  }
+}
+
+function toggleMic(){
+  if(isRecording) stopRecording();
+  else startRecording();
+}
+
+async function startRecording(){
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    audioChunks = [];
+    mediaRecorder = new MediaRecorder(stream, {mimeType:'audio/webm'});
+    mediaRecorder.ondataavailable = e => { if(e.data.size>0) audioChunks.push(e.data); };
+    mediaRecorder.start(100);
+    isRecording = true;
+    document.getElementById('mic-btn').classList.remove('idle');
+    document.getElementById('mic-btn').classList.add('recording');
+    document.getElementById('send-audio-btn').disabled = true;
+    setStatus('Enregistrement... (clique pour arrêter)');
+    startWaveAnim();
+  } catch(e){
+    alert('Accès au micro refusé. Autorise le micro dans ton navigateur.');
+  }
+}
+
+function stopRecording(){
+  if(!mediaRecorder) return;
+  mediaRecorder.stop();
+  mediaRecorder.stream.getTracks().forEach(t=>t.stop());
+  isRecording = false;
+  document.getElementById('mic-btn').classList.remove('recording');
+  document.getElementById('mic-btn').classList.add('idle');
+  document.getElementById('send-audio-btn').disabled = false;
+  stopWaveAnim();
+  setStatus('Enregistrement terminé — clique Envoyer');
+}
+
+function startWaveAnim(){
+  const bars = ['wb1','wb2','wb3','wb4','wb5','wb6','wb7'];
+  waveInterval = setInterval(()=>{
+    bars.forEach(id=>{
+      const h = Math.random()*24+4;
+      document.getElementById(id).style.height = h+'px';
+    });
+  }, 80);
+}
+function stopWaveAnim(){
+  clearInterval(waveInterval);
+  ['wb1','wb2','wb3','wb4','wb5','wb6','wb7'].forEach(id=>{
+    document.getElementById(id).style.height = '4px';
+  });
+}
+
+async function sendAudio(){
+  if(audioChunks.length===0) return;
+  setLocked(true);
+  setStatus('Transcription en cours...');
+  const blob = new Blob(audioChunks, {type:'audio/webm'});
+  const formData = new FormData();
+  formData.append('file', blob, 'audio.webm');
+  formData.append('model', 'whisper-large-v3');
+  formData.append('language', langue==='français'?'fr':langue==='anglais'?'en':'ar');
+  formData.append('response_format', 'json');
+  audioChunks = [];
+  document.getElementById('send-audio-btn').disabled = true;
+  try {
+    const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions',{
+      method:'POST',
+      headers:{'Authorization':'Bearer '+apiKey},
+      body:formData
+    });
+    const data = await res.json();
+    const transcript = data.text?.trim();
+    if(!transcript){ setStatus('Rien entendu, réessaie'); setLocked(false); return; }
+    addMsg('user', transcript);
+    history.push({role:'user',content:transcript});
+    await askAI(false);
+  } catch(e){
+    setStatus('Erreur transcription'); setLocked(false);
+  }
+}
+
+async function sendText(){
+  const inp = document.getElementById('text-input');
+  const txt = inp.value.trim();
+  if(!txt) return;
+  inp.value = '';
+  addMsg('user', txt);
+  history.push({role:'user', content:txt});
+  await askAI(false);
+}
+
+async function endInterview(){
+  if(currentAudio){ currentAudio.pause(); currentAudio=null; }
+  show('result');
+  document.getElementById('rsub').textContent = poste + ' · ' + niveau;
+  document.getElementById('r-q').textContent = Math.min(qCount-1, MAX_Q);
+  document.getElementById('r-feedback').innerHTML = '<div class="fb-item tip" style="text-align:center;color:var(--text2)">Génération du feedback...</div>';
+
+  const prompt = `Voici la transcription complète d'un entretien pour ${poste} niveau ${niveau} en ${langue}:
+
+${history.map(m=>(m.role==='assistant'?'Recruteur':'Candidat')+': '+m.content).join('\n\n')}
+
+Génère un rapport JSON avec exactement:
+{
+  "score_global": number 0-100,
+  "score_communication": number 0-100,
+  "points_forts": ["string","string","string"],
+  "points_amelioration": ["string","string"],
+  "conseil_principal": "string court et actionnable",
+  "verdict": "Retenu" | "Prometteur" | "À retravailler"
+}
+UNIQUEMENT le JSON, aucun texte avant ou après.`;
+
+  try {
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+apiKey},
+      body:JSON.stringify({model:'llama-3.3-70b-versatile',messages:[{role:'user',content:prompt}],max_tokens:500,temperature:0.2})
+    });
+    const data = await res.json();
+    const raw = data.choices[0].message.content.replace(/```json|```/g,'').trim();
+    const fb = JSON.parse(raw);
+    document.getElementById('r-score').textContent = fb.score_global;
+    document.getElementById('r-comm').textContent = fb.score_communication;
+    const vc = fb.verdict==='Retenu'?'good':fb.verdict==='Prometteur'?'warn':'bad';
+    document.getElementById('r-verdict').innerHTML = `<div class="verdict-badge ${vc}">${fb.verdict}</div>`;
+    let html = '';
+    html += '<div class="fb-section"><div class="fb-section-title">Points forts</div>';
+    fb.points_forts.forEach(p=>{ html+=`<div class="fb-item pos">${p}</div>`; });
+    html += '</div><div class="fb-section"><div class="fb-section-title">À améliorer</div>';
+    fb.points_amelioration.forEach(p=>{ html+=`<div class="fb-item neg">${p}</div>`; });
+    html += `</div><div class="fb-section"><div class="fb-section-title">Conseil principal</div><div class="fb-item tip">${fb.conseil_principal}</div></div>`;
+    document.getElementById('r-feedback').innerHTML = html;
+  } catch(e){
+    document.getElementById('r-feedback').innerHTML = '<div class="fb-item tip">Impossible de générer le feedback.</div>';
+  }
+}
+
+function restart(){
+  if(isRecording) stopRecording();
+  if(currentAudio){ currentAudio.pause(); currentAudio=null; }
+  show('setup');
+}
+</script>
+</body>
+</html>
